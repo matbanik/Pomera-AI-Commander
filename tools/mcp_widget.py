@@ -207,6 +207,8 @@ class MCPServerProcess:
                     stdin=subprocess.PIPE,   # For sending MCP requests (testing)
                     creationflags=creation_flags,
                     text=True,
+                    encoding="utf-8",  # server writes UTF-8 stderr
+                    errors="replace",
                     bufsize=1
                 )
             else:
@@ -217,6 +219,8 @@ class MCPServerProcess:
                     stderr=subprocess.PIPE,
                     stdin=subprocess.PIPE,
                     text=True,
+                    encoding="utf-8",  # server writes UTF-8 stderr
+                    errors="replace",
                     bufsize=1,
                     start_new_session=detached
                 )

@@ -45,6 +45,16 @@ License: MIT
 
 import sys
 import os
+
+# deepdiff (used by smart_diff) imports numpy (helper.py) and pandas/polars
+# (deephash.py) when they are installed.
+# numpy's OpenBLAS commits ~30 MB per CPU core (~740 MB on 24 cores);
+# Pomera uses neither for MCP work.
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+for _mod in ("pandas", "polars"):
+    sys.modules.setdefault(_mod, None)  # deepdiff treats this as "not installed"
+
 import json
 import logging
 import argparse
@@ -148,14 +158,17 @@ def main():
         logger.error(f"Failed to create tool registry: {e}")
         sys.exit(1)
     
-    # Startup dependency check — log missing optional deps to stderr
-    try:
-        from core.dependency_registry import get_startup_summary
-        dep_summary = get_startup_summary()
-        if dep_summary:
-            print(dep_summary, file=sys.stderr, flush=True)
-    except Exception:
-        pass  # Non-critical — don't block startup
+    # Startup dependency check — log missing optional deps to stderr.
+    # Skipped in the frozen exe: it has no package metadata, so the check would
+    # import every optional package and reload the GUI stack.
+    if not getattr(sys, "frozen", False):
+        try:
+            from core.dependency_registry import get_startup_summary
+            dep_summary = get_startup_summary()
+            if dep_summary:
+                print(dep_summary, file=sys.stderr, flush=True)
+        except Exception:
+            pass  # Non-critical — don't block startup
     
     # List tools mode
     if args.list_tools:

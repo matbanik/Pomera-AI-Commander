@@ -1,3 +1,17 @@
+import os
+import sys
+
+# Limit numpy's OpenBLAS threads before anything imports numpy (~740 MB committed otherwise).
+for _var in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"):
+    os.environ.setdefault(_var, "1")
+
+# MCP mode must not load the GUI stack (tkinter, reportlab, docx, numpy...).
+if __name__ == "__main__" and "--mcp-server" in sys.argv:
+    sys.argv.remove("--mcp-server")  # pomera_mcp_server uses strict parse_args()
+    from pomera_mcp_server import main as _mcp_main
+    _mcp_main()
+    sys.exit(0)
+
 import tkinter as tk
 from tkinter import ttk, filedialog, scrolledtext, messagebox, font
 import re
@@ -10488,94 +10502,10 @@ class PromeraAIApp(tk.Tk):
                     return
         except Exception: pass
 
-def run_mcp_server():
-    """Run the MCP server (called when --mcp-server flag is passed)."""
-    import argparse
-    import logging
-    
-    # Configure logging to stderr (stdout is used for MCP communication)
-    logging.basicConfig(
-        level=logging.INFO,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        stream=sys.stderr
-    )
-    logger = logging.getLogger(__name__)
-    
-    parser = argparse.ArgumentParser(
-        description="Pomera MCP Server - Expose text tools via Model Context Protocol"
-    )
-    parser.add_argument("--mcp-server", action="store_true", help="Run as MCP server")
-    parser.add_argument("--debug", action="store_true", help="Enable debug logging")
-    parser.add_argument("--list-tools", action="store_true", help="List available tools and exit")
-    
-    args, _ = parser.parse_known_args()
-    
-    if args.debug:
-        logging.getLogger().setLevel(logging.DEBUG)
-        logger.debug("Debug logging enabled")
-    
-    # Import MCP modules
-    try:
-        from core.mcp.tool_registry import ToolRegistry
-        from core.mcp.server_stdio import StdioMCPServer
-    except ImportError as e:
-        logger.error(f"Failed to import MCP modules: {e}")
-        sys.exit(1)
-    
-    # Create tool registry
-    try:
-        registry = ToolRegistry()
-        logger.info(f"Loaded {len(registry)} tools")
-    except Exception as e:
-        logger.error(f"Failed to create tool registry: {e}")
-        sys.exit(1)
-    
-    # List tools mode
-    if args.list_tools:
-        print("Available Pomera MCP Tools:")
-        print("-" * 60)
-        for tool in registry.list_tools():
-            print(f"\n{tool.name}")
-            print(f"  {tool.description}")
-            if "properties" in tool.inputSchema:
-                print("  Parameters:")
-                for prop_name, prop_def in tool.inputSchema["properties"].items():
-                    prop_type = prop_def.get("type", "any")
-                    prop_desc = prop_def.get("description", "")
-                    required = prop_name in tool.inputSchema.get("required", [])
-                    req_marker = "*" if required else ""
-                    print(f"    - {prop_name}{req_marker} ({prop_type}): {prop_desc}")
-        return
-    
-    # Create and run server
-    server = StdioMCPServer(
-        tool_registry=registry,
-        server_name="pomera-mcp-server",
-        server_version="0.1.0"
-    )
-    
-    logger.info("Starting Pomera MCP Server...")
-    logger.info(f"Available tools: {', '.join(registry.get_tool_names())}")
-    
-    try:
-        server.run_sync()
-    except KeyboardInterrupt:
-        logger.info("Server interrupted by user")
-    except Exception as e:
-        logger.exception(f"Server error: {e}")
-        sys.exit(1)
-    
-    logger.info("Server shutdown complete")
-
-
 if __name__ == "__main__":
-    # Check for --mcp-server flag first
-    if "--mcp-server" in sys.argv:
-        run_mcp_server()
-    else:
-        # Normal GUI mode
-        if not PYAUDIO_AVAILABLE:
-            print("Warning: 'PyAudio' or 'numpy' not found. Morse audio playback will be disabled.")
-            print("Please install them using: pip install pyaudio numpy")
-        app = PromeraAIApp()
-        app.mainloop()
+    # Normal GUI mode
+    if not PYAUDIO_AVAILABLE:
+        print("Warning: 'PyAudio' or 'numpy' not found. Morse audio playback will be disabled.")
+        print("Please install them using: pip install pyaudio numpy")
+    app = PromeraAIApp()
+    app.mainloop()
