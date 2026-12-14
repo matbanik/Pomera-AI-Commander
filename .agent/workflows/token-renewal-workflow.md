@@ -10,7 +10,7 @@ Manages rotation of expiring CI/CD tokens to prevent publish failures.
 
 | Secret | Platform | Expiry Model | Workflow File | Current Expiry |
 |--------|----------|-------------|---------------|----------------|
-| `NPM_TOKEN` | npmjs.com | 90-day granular | `publish.yml` | **2026-08-29** |
+| `NPM_TOKEN` | npmjs.com | 90-day granular | `publish.yml` | **2027-03-14** |
 | `GITHUB_TOKEN` | GitHub | Auto (per-run) | `release.yml` | N/A (automatic) |
 
 > [!NOTE]
@@ -150,7 +150,7 @@ This is process-scoped — it doesn't affect other terminals or persist.
 
 | Token | Created | Expires | Renew By |
 |-------|---------|---------|----------|
-| `NPM_TOKEN` | 2026-05-31 | 2026-08-29 | **2026-08-22** |
+| `NPM_TOKEN` | 2026-12-14 | 2027-03-14 | **2027-03-07** |
 
 > [!TIP]
 > Use `/schedule` to set a reminder: the agent can create a Pomera note reminder at the 85-day mark.
@@ -196,4 +196,4 @@ PyPI uses **trusted publishing** (OIDC) — no token needed. If it fails:
 
 ---
 
-*Last updated: 2026-05-31*
+*Last updated: 2026-12-14*
